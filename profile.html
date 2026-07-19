@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StudentHub - Profile</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="container">
+    <!-- Header Placeholder -->
+    <div id="header-placeholder"></div>
+
+    <!-- Main Content -->
+    <main style="max-width: 650px; margin: 0 auto;">
+      <h1>Manage Profile</h1>
+      <p style="font-size: 0.9rem; color: #666;">View and update your student academic registry details.</p>
+
+      <form id="profile-form" onsubmit="handleProfileUpdate(event)">
+        <h3>Personal Details</h3>
+        <div class="form-group">
+          <label>Full Name</label>
+          <input type="text" id="prof-name" disabled style="background: var(--mid-gray); cursor: not-allowed;">
+          <span style="font-size: 0.75rem; color: #666;">Contact administration block to request a name correction.</span>
+        </div>
+
+        <div class="form-group">
+          <label>Email Address</label>
+          <input type="email" id="prof-email" disabled style="background: var(--mid-gray); cursor: not-allowed;">
+        </div>
+
+        <div class="form-group">
+          <label>Username</label>
+          <input type="text" id="prof-username" disabled style="background: var(--mid-gray); cursor: not-allowed;">
+        </div>
+
+        <h3 style="margin-top: 30px;">Academic Details</h3>
+        <div class="form-group">
+          <label for="prof-roll">Roll Number <span class="required">*</span></label>
+          <input type="text" id="prof-roll" required>
+        </div>
+
+        <div class="form-group">
+          <label for="prof-dept">Department <span class="required">*</span></label>
+          <select id="prof-dept" required>
+            <option value="Computer Science">Computer Science</option>
+            <option value="Electrical Engineering">Electrical Engineering</option>
+            <option value="Mechanical Engineering">Mechanical Engineering</option>
+            <option value="Civil Engineering">Civil Engineering</option>
+            <option value="Electronics & Communication">Electronics & Communication</option>
+            <option value="Information Technology">Information Technology</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="prof-year">Year of Study <span class="required">*</span></label>
+          <select id="prof-year" required>
+            <option value="1st Year">1st Year (Freshman)</option>
+            <option value="2nd Year">2nd Year (Sophomore)</option>
+            <option value="3rd Year">3rd Year (Junior)</option>
+            <option value="4th Year">4th Year (Senior)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="prof-contact">Contact Number</label>
+          <input type="tel" id="prof-contact" placeholder="Enter contact number">
+        </div>
+
+        <h3 style="margin-top: 30px;">Security Credentials</h3>
+        <div class="form-group">
+          <label for="prof-password">Change Password</label>
+          <input type="password" id="prof-password" placeholder="Leave blank to keep existing password">
+        </div>
+
+        <button type="submit" class="btn" style="width: 100%; margin-top: 15px;">Update Profile Details &rarr;</button>
+      </form>
+    </main>
+
+    <!-- Footer Placeholder -->
+    <div id="footer-placeholder"></div>
+  </div>
+
+  <!-- Database & Auth scripts -->
+  <script src="js/db.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/main.js"></script>
+  <script>
+    let activeStudent = null;
+
+    document.addEventListener('DOMContentLoaded', () => {
+      // Guard route
+      if (!window.Auth || !window.Auth.requireAuth(['Student'])) return;
+
+      const user = window.Auth.getCurrentUser();
+      
+      // Fetch full student record from database
+      if (window.DB) {
+        const students = window.DB.getStudents();
+        activeStudent = students.find(s => s.id === user.id);
+        if (activeStudent) {
+          populateForm(activeStudent);
+        } else {
+          showNotification('Could not resolve student account details.', 'error');
+        }
+      }
+    });
+
+    function populateForm(student) {
+      document.getElementById('prof-name').value = student.name;
+      document.getElementById('prof-email').value = student.email;
+      document.getElementById('prof-username').value = student.username;
+      document.getElementById('prof-roll').value = student.rollNumber;
+      document.getElementById('prof-dept').value = student.department;
+      document.getElementById('prof-year').value = student.year;
+      document.getElementById('prof-contact').value = student.contactNumber || '';
+    }
+
+    function handleProfileUpdate(event) {
+      event.preventDefault();
+
+      if (!activeStudent || !window.DB) return;
+
+      const rollNumber = document.getElementById('prof-roll').value.trim();
+      const department = document.getElementById('prof-dept').value;
+      const year = document.getElementById('prof-year').value;
+      const contactNumber = document.getElementById('prof-contact').value.trim();
+      const password = document.getElementById('prof-password').value.trim();
+
+      if (!rollNumber || !department || !year) {
+        showNotification('Please fill in all required fields.', 'error');
+        return;
+      }
+
+      // Prepare updated student record
+      const updatedStudent = {
+        ...activeStudent,
+        rollNumber,
+        department,
+        year,
+        contactNumber
+      };
+
+      if (password) {
+        updatedStudent.password = password;
+      }
+
+      const success = window.DB.updateStudent(updatedStudent);
+      if (success) {
+        // Sync the session details
+        const sessionUser = window.Auth.getCurrentUser();
+        sessionUser.rollNumber = rollNumber;
+        sessionUser.department = department;
+        sessionUser.year = year;
+        localStorage.setItem('studenthub_session_user', JSON.stringify(sessionUser));
+
+        // Rerender welcome header details
+        if (window.renderUserBar) {
+          window.renderUserBar();
+        }
+
+        // Reset password input field
+        document.getElementById('prof-password').value = '';
+        
+        // Refresh local student instance
+        activeStudent = updatedStudent;
+        
+        showNotification('Profile details updated successfully!', 'success');
+      } else {
+        showNotification('Failed to update details. Account could not be located.', 'error');
+      }
+    }
+  </script>
+</body>
+</html>

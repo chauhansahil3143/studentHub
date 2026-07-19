@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StudentHub - Student Dashboard</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="container">
+    <!-- Header Placeholder -->
+    <div id="header-placeholder"></div>
+
+    <!-- Main Content -->
+    <main>
+      <h1>Student Dashboard</h1>
+
+      <div class="dashboard-grid">
+        <!-- Left Sidebar: Profile Details -->
+        <section class="dashboard-sidebar">
+          <h3>My Registry Profile</h3>
+          
+          <div style="border: 2px solid var(--border-color); padding: 15px; margin-bottom: 20px; background: #fafafa;">
+            <p style="margin-bottom: 8px;"><strong>Name:</strong> <span id="dash-name">-</span></p>
+            <p style="margin-bottom: 8px;"><strong>Roll No:</strong> <span id="dash-roll">-</span></p>
+            <p style="margin-bottom: 8px;"><strong>Dept:</strong> <span id="dash-dept">-</span></p>
+            <p style="margin-bottom: 8px;"><strong>Year:</strong> <span id="dash-year">-</span></p>
+            <p style="margin-bottom: 8px;"><strong>Email:</strong> <span id="dash-email">-</span></p>
+            <p style="margin-bottom: 0;"><strong>Phone:</strong> <span id="dash-phone">-</span></p>
+          </div>
+
+          <h3>Quick Actions</h3>
+          <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 10px;">
+            <a href="profile.html" class="btn text-center">Edit Profile details</a>
+            <a href="events.html" class="btn text-center btn-accent">Browse Campus Events</a>
+            <a href="feedback.html" class="btn text-center">Submit Portal Feedback</a>
+          </div>
+        </section>
+
+        <!-- Right Main Panel: Notices & Registered Events -->
+        <section class="dashboard-main">
+          <!-- Notices Section -->
+          <div style="margin-bottom: 40px;">
+            <h3>Notice Bulletin</h3>
+            <p style="font-size: 0.85rem; color: #666; margin-bottom: 15px;">Latest circulars published by administrative cells.</p>
+            <ul class="notice-list" id="dash-notices">
+              <!-- Notices load dynamically -->
+            </ul>
+          </div>
+
+          <!-- Registered Events Section -->
+          <div>
+            <h3>My Registered Events</h3>
+            <p style="font-size: 0.85rem; color: #666; margin-bottom: 15px;">Your active seat reservations for upcoming campus events.</p>
+            
+            <div id="registered-events-container">
+              <!-- Registered events list -->
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Footer Placeholder -->
+    <div id="footer-placeholder"></div>
+  </div>
+
+  <!-- Database & Auth scripts -->
+  <script src="js/db.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/main.js"></script>
+  <script>
+    let currentUser = null;
+
+    document.addEventListener('DOMContentLoaded', () => {
+      // Guard Route
+      if (!window.Auth || !window.Auth.requireAuth(['Student'])) return;
+
+      currentUser = window.Auth.getCurrentUser();
+      
+      loadProfileCard();
+      loadNotices();
+      loadRegisteredEvents();
+    });
+
+    function loadProfileCard() {
+      if (!currentUser || !window.DB) return;
+      
+      // Get fresh profile details from DB
+      const students = window.DB.getStudents();
+      const student = students.find(s => s.id === currentUser.id);
+      
+      if (student) {
+        document.getElementById('dash-name').innerText = student.name;
+        document.getElementById('dash-roll').innerText = student.rollNumber;
+        document.getElementById('dash-dept').innerText = student.department;
+        document.getElementById('dash-year').innerText = student.year;
+        document.getElementById('dash-email').innerText = student.email;
+        document.getElementById('dash-phone').innerText = student.contactNumber || 'N/A';
+      }
+    }
+
+    function loadNotices() {
+      const list = document.getElementById('dash-notices');
+      if (!window.DB || !list) return;
+
+      const notices = window.DB.getNotices();
+      if (notices.length === 0) {
+        list.innerHTML = '<li>No notices published.</li>';
+        return;
+      }
+
+      list.innerHTML = notices.slice(0, 3).map(notice => `
+        <li class="notice-item" style="margin-bottom: 15px;">
+          <div class="notice-date">${notice.date}</div>
+          <div class="notice-title" style="font-size: 1rem;">${notice.title}</div>
+          <p style="font-size: 0.85rem; margin-top: 2px; line-height: 1.4;">${notice.content}</p>
+        </li>
+      `).join('');
+    }
+
+    function loadRegisteredEvents() {
+      const container = document.getElementById('registered-events-container');
+      if (!window.DB || !container) return;
+
+      const registrations = window.DB.getRegistrations();
+      const studentRegs = registrations.filter(r => r.studentId === currentUser.id);
+
+      if (studentRegs.length === 0) {
+        container.innerHTML = `
+          <div style="border: 2px dashed var(--border-color); padding: 30px; text-align: center; background: #fafafa;">
+            <p style="margin-bottom: 10px;">You have not registered for any events yet.</p>
+            <a href="events.html" class="btn btn-sm btn-accent">Explore Events</a>
+          </div>
+        `;
+        return;
+      }
+
+      const events = window.DB.getEvents();
+      
+      let html = '<table>';
+      html += `
+        <thead>
+          <tr>
+            <th>Event Title</th>
+            <th>Schedule</th>
+            <th>Venue</th>
+            <th style="text-align: center;">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+      `;
+
+      studentRegs.forEach(reg => {
+        const ev = events.find(e => e.id === reg.eventId);
+        if (ev) {
+          html += `
+            <tr>
+              <td><strong>${ev.title}</strong><br><span class="badge badge-primary">${ev.category}</span></td>
+              <td style="font-family: monospace; font-size: 0.85rem;">${ev.date}<br>${ev.time}</td>
+              <td>${ev.venue}</td>
+              <td style="text-align: center; vertical-align: middle;">
+                <button onclick="cancelEventRegistration('${ev.id}')" class="btn btn-sm btn-danger">Cancel</button>
+              </td>
+            </tr>
+          `;
+        }
+      });
+
+      html += '</tbody></table>';
+      container.innerHTML = html;
+    }
+
+    function cancelEventRegistration(eventId) {
+      if (!currentUser || !window.DB) return;
+      
+      if (confirm('Are you sure you want to cancel registration for this event?')) {
+        const result = window.DB.cancelRegistration(currentUser.id, eventId);
+        if (result.success) {
+          showNotification(result.message, 'success');
+          loadRegisteredEvents(); // Reload table
+        } else {
+          showNotification(result.message || 'Failed to cancel registration.', 'error');
+        }
+      }
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StudentHub - Contact Us</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="container">
+    <!-- Header Placeholder -->
+    <div id="header-placeholder"></div>
+
+    <!-- Main Content -->
+    <main>
+      <h1>Contact Support</h1>
+      
+      <div class="dashboard-grid">
+        <!-- Sidebar Info -->
+        <section class="dashboard-sidebar">
+          <h3>Campus Office</h3>
+          <p style="font-size: 0.95rem;">
+            <strong>Student Administration Block</strong><br>
+            Room 104, First Floor<br>
+            StudentHub University campus<br>
+            Tech City, TC 560010
+          </p>
+
+          <h3 style="margin-top: 25px;">Direct Lines</h3>
+          <p style="font-size: 0.95rem; font-family: monospace; line-height: 1.8;">
+            Email: support@studenthub.edu<br>
+            Phone: +1 (555) 234-5678<br>
+            Hours: Mon-Fri, 9AM - 5PM
+          </p>
+
+          <h3 style="margin-top: 25px;">Campus Map</h3>
+          <div style="border: 2px dashed var(--border-color); padding: 30px 10px; text-align: center; background: #fafafa; font-family: monospace; font-size: 0.85rem; margin-top: 10px;">
+            [ CAMPUS MAP OVERLAY ]<br>
+            <span style="font-size: 0.75rem; color: #666;">Admin Block is highlighted in Red.</span>
+          </div>
+        </section>
+
+        <!-- Form Details -->
+        <section class="dashboard-main">
+          <h3>Send Us a Query</h3>
+          <p style="font-size: 0.85rem; color: #666;">Have any questions regarding event registrations, hostel management, or profile updates? Drop us a query and we will get back within 24 hours.</p>
+          
+          <form id="contact-form" onsubmit="handleContactSubmit(event)">
+            <div class="form-group">
+              <label for="c-name">Full Name <span class="required">*</span></label>
+              <input type="text" id="c-name" required placeholder="Enter your full name">
+            </div>
+            
+            <div class="form-group">
+              <label for="c-email">Email Address <span class="required">*</span></label>
+              <input type="email" id="c-email" required placeholder="Enter your email address">
+            </div>
+            
+            <div class="form-group">
+              <label for="c-subject">Subject <span class="required">*</span></label>
+              <input type="text" id="c-subject" required placeholder="What is this regarding?">
+            </div>
+            
+            <div class="form-group">
+              <label for="c-message">Query Description <span class="required">*</span></label>
+              <textarea id="c-message" required placeholder="Detail your query or issue here..."></textarea>
+            </div>
+            
+            <button type="submit" class="btn">Send Query &rarr;</button>
+          </form>
+        </section>
+      </div>
+    </main>
+
+    <!-- Footer Placeholder -->
+    <div id="footer-placeholder"></div>
+  </div>
+
+  <!-- Database & Auth scripts -->
+  <script src="js/db.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/main.js"></script>
+  <script>
+    function handleContactSubmit(event) {
+      event.preventDefault();
+      
+      const name = document.getElementById('c-name').value;
+      const email = document.getElementById('c-email').value;
+      const subject = document.getElementById('c-subject').value;
+      const message = document.getElementById('c-message').value;
+
+      if (!name || !email || !subject || !message) {
+        showNotification('Please fill in all required fields.', 'error');
+        return;
+      }
+
+      // Log in system logs (anonymously or as user)
+      const sessionUser = window.Auth ? window.Auth.getCurrentUser() : null;
+      const logName = sessionUser ? sessionUser.username : 'Guest Contact Form';
+      const logRole = sessionUser ? sessionUser.role : 'Guest';
+      
+      if (window.DB && window.DB.logActivity) {
+        window.DB.logActivity(logName, logRole, `Submitted query about: "${subject}"`);
+      }
+
+      // Show notification
+      showNotification('Thank you! Your query has been submitted successfully.', 'success');
+      
+      // Reset form
+      document.getElementById('contact-form').reset();
+    }
+  </script>
+</body>
+</html>

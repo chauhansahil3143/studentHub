@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StudentHub - Manage Events</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="container">
+    <!-- Header Placeholder -->
+    <div id="header-placeholder"></div>
+
+    <!-- Main Content -->
+    <main>
+      <h1>Manage Campus Events</h1>
+      <p style="font-size: 0.95rem; color: #666; margin-bottom: 25px;">Add, update, or cancel campus events, and review student registration rolls for scheduled events.</p>
+
+      <div class="dashboard-grid">
+        <!-- Left Column: Add/Edit Form -->
+        <section class="dashboard-sidebar" style="border-right: none; padding-right: 0;">
+          <h3 id="form-title">Add New Event</h3>
+          
+          <form id="event-form" onsubmit="handleEventFormSubmit(event)" style="padding: 15px; margin: 10px 0;">
+            <input type="hidden" id="event-edit-id">
+            
+            <div class="form-group">
+              <label for="ev-title">Event Title <span class="required">*</span></label>
+              <input type="text" id="ev-title" required placeholder="e.g. Code Hackathon">
+            </div>
+
+            <div class="form-group">
+              <label for="ev-category">Category <span class="required">*</span></label>
+              <select id="ev-category" required>
+                <option value="" disabled selected>Select Category</option>
+                <option value="Technical">Technical</option>
+                <option value="Cultural">Cultural</option>
+                <option value="Sports">Sports</option>
+                <option value="Academic">Academic</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="ev-venue">Venue <span class="required">*</span></label>
+              <input type="text" id="ev-venue" required placeholder="e.g. Seminar Hall B">
+            </div>
+
+            <div class="form-group">
+              <label for="ev-date">Date <span class="required">*</span></label>
+              <input type="date" id="ev-date" required>
+            </div>
+
+            <div class="form-group">
+              <label for="ev-time">Time <span class="required">*</span></label>
+              <input type="time" id="ev-time" required>
+            </div>
+
+            <div class="form-group">
+              <label for="ev-maxseats">Max Seats Capacity <span class="required">*</span></label>
+              <input type="number" id="ev-maxseats" required min="1" placeholder="e.g. 50">
+            </div>
+
+            <div class="form-group">
+              <label for="ev-desc">Event Description <span class="required">*</span></label>
+              <textarea id="ev-desc" required placeholder="Detail the event agenda, topics, or eligibility rules..."></textarea>
+            </div>
+
+            <div style="display: flex; gap: 10px;">
+              <button type="submit" id="submit-btn" class="btn btn-sm btn-accent" style="flex: 2;">Create Event &rarr;</button>
+              <button type="button" id="cancel-edit-btn" onclick="resetFormState()" class="btn btn-sm" style="flex: 1; display: none;">Cancel</button>
+            </div>
+          </form>
+        </section>
+
+        <!-- Right Column: Active Events List -->
+        <section class="dashboard-main">
+          <h3>Active Event Schedules</h3>
+          <p style="font-size: 0.85rem; color: #666; margin-bottom: 15px;">List of events currently open or active in the registration system.</p>
+          
+          <div id="events-table-container">
+            <!-- Table dynamically loaded -->
+          </div>
+        </section>
+      </div>
+
+      <!-- Expandable Registration List Section at the bottom -->
+      <section id="registrations-section" style="margin-top: 40px; border-top: 2px dashed var(--border-color); padding-top: 20px; display: none;">
+        <h3 id="reg-title">Event Registrations Roll: [Event Name]</h3>
+        <p style="font-size: 0.85rem; color: #666; margin-bottom: 15px;">List of students who reserved seats for this event.</p>
+        
+        <div id="event-registrations-table-container">
+          <!-- Dynamically populated table of registered students -->
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer Placeholder -->
+    <div id="footer-placeholder"></div>
+  </div>
+
+  <!-- Database & Auth scripts -->
+  <script src="js/db.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/main.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      // Guard Route
+      if (!window.Auth || !window.Auth.requireAuth(['Admin'])) return;
+
+      renderEventsTable();
+    });
+
+    function renderEventsTable() {
+      const container = document.getElementById('events-table-container');
+      if (!window.DB || !container) return;
+
+      const events = window.DB.getEvents();
+      if (events.length === 0) {
+        container.innerHTML = `
+          <div style="border: 2px dashed var(--border-color); padding: 30px; text-align: center; background: #fafafa; font-family: monospace;">
+            No campus events scheduled in database.
+          </div>
+        `;
+        return;
+      }
+
+      let html = `
+        <table>
+          <thead>
+            <tr>
+              <th>Event Title</th>
+              <th>Schedule / Venue</th>
+              <th>Seats Filled</th>
+              <th style="text-align: center;">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+      `;
+
+      events.forEach(ev => {
+        const seatsLeft = ev.maxSeats - ev.registeredCount;
+        let badgeClass = 'badge-primary';
+        if (ev.category === 'Cultural') badgeClass = 'badge-success';
+        if (ev.category === 'Sports') badgeClass = 'badge-danger';
+
+        html += `
+          <tr>
+            <td>
+              <span class="badge ${badgeClass}">${ev.category}</span><br>
+              <strong>${ev.title}</strong>
+            </td>
+            <td>
+              <span style="font-family: monospace; font-size: 0.85rem;">${ev.date} at ${ev.time}</span><br>
+              <span style="font-size: 0.85rem; color: #555;">${ev.venue}</span>
+            </td>
+            <td>
+              <span style="font-family: monospace; font-size: 0.9rem; font-weight: bold;">${ev.registeredCount} / ${ev.maxSeats}</span><br>
+              <small style="color: #666;">${seatsLeft} free</small>
+            </td>
+            <td>
+              <div style="display: flex; flex-direction: column; gap: 5px;">
+                <button onclick="viewRegistrants('${ev.id}', \`${ev.title.replace(/'/g, "\\'")}\`)" class="btn btn-sm btn-accent">Rolls</button>
+                <div style="display: flex; gap: 5px;">
+                  <button onclick="editEvent('${ev.id}')" class="btn btn-sm" style="flex: 1;">Edit</button>
+                  <button onclick="deleteEvent('${ev.id}')" class="btn btn-sm btn-danger" style="flex: 1;">Del</button>
+                </div>
+              </div>
+            </td>
+          </tr>
+        `;
+      });
+
+      html += '</tbody></table>';
+      container.innerHTML = html;
+    }
+
+    function handleEventFormSubmit(event) {
+      event.preventDefault();
+
+      if (!window.DB) return;
+
+      const editId = document.getElementById('event-edit-id').value;
+      const title = document.getElementById('ev-title').value.trim();
+      const category = document.getElementById('ev-category').value;
+      const venue = document.getElementById('ev-venue').value.trim();
+      const date = document.getElementById('ev-date').value;
+      const time = document.getElementById('ev-time').value;
+      const maxSeats = parseInt(document.getElementById('ev-maxseats').value);
+      const description = document.getElementById('ev-desc').value.trim();
+
+      if (!title || !category || !venue || !date || !time || isNaN(maxSeats) || !description) {
+        showNotification('Please fill in all required fields.', 'error');
+        return;
+      }
+
+      if (editId) {
+        // Edit Mode
+        const updatedEvent = {
+          id: editId,
+          title,
+          category,
+          venue,
+          date,
+          time,
+          maxSeats,
+          description
+        };
+
+        const currentEvents = window.DB.getEvents();
+        const currentEv = currentEvents.find(e => e.id === editId);
+        if (currentEv) {
+          updatedEvent.registeredCount = currentEv.registeredCount;
+        }
+
+        const success = window.DB.updateEvent(updatedEvent);
+        if (success) {
+          showNotification(`Updated event: ${title}`, 'success');
+          resetFormState();
+          renderEventsTable();
+        } else {
+          showNotification('Failed to update event.', 'error');
+        }
+      } else {
+        // Create Mode
+        const newEvent = {
+          title,
+          category,
+          venue,
+          date,
+          time,
+          maxSeats,
+          description
+        };
+
+        const saved = window.DB.saveEvent(newEvent);
+        if (saved) {
+          showNotification(`Created event: ${title}`, 'success');
+          document.getElementById('event-form').reset();
+          renderEventsTable();
+        } else {
+          showNotification('Failed to schedule event.', 'error');
+        }
+      }
+    }
+
+    function editEvent(id) {
+      if (!window.DB) return;
+
+      const events = window.DB.getEvents();
+      const ev = events.find(e => e.id === id);
+      if (!ev) return;
+
+      // Populating the fields
+      document.getElementById('event-edit-id').value = ev.id;
+      document.getElementById('ev-title').value = ev.title;
+      document.getElementById('ev-category').value = ev.category;
+      document.getElementById('ev-venue').value = ev.venue;
+      document.getElementById('ev-date').value = ev.date;
+      document.getElementById('ev-time').value = ev.time;
+      document.getElementById('ev-maxseats').value = ev.maxSeats;
+      document.getElementById('ev-desc').value = ev.description;
+
+      // Swap UI state
+      document.getElementById('form-title').innerText = 'Edit Scheduled Event';
+      document.getElementById('submit-btn').innerText = 'Update Event Details';
+      document.getElementById('cancel-edit-btn').style.display = 'inline-block';
+    }
+
+    function resetFormState() {
+      document.getElementById('event-form').reset();
+      document.getElementById('event-edit-id').value = '';
+      
+      document.getElementById('form-title').innerText = 'Add New Event';
+      document.getElementById('submit-btn').innerText = 'Create Event \u2192';
+      document.getElementById('cancel-edit-btn').style.display = 'none';
+    }
+
+    function deleteEvent(id) {
+      if (!window.DB) return;
+
+      const events = window.DB.getEvents();
+      const ev = events.find(e => e.id === id);
+      if (!ev) return;
+
+      if (confirm(`CAUTION: Delete event "${ev.title}"? This cancels registrations for all ${ev.registeredCount} student(s) currently signed up.`)) {
+        const success = window.DB.deleteEvent(id);
+        if (success) {
+          showNotification('Event deleted successfully.', 'success');
+          renderEventsTable();
+          
+          // If deleted event is currently open in Registrations roll, close it.
+          const openRegSection = document.getElementById('registrations-section');
+          if (openRegSection.style.display === 'block') {
+            openRegSection.style.display = 'none';
+          }
+        } else {
+          showNotification('Failed to delete event.', 'error');
+        }
+      }
+    }
+
+    function viewRegistrants(eventId, eventTitle) {
+      const section = document.getElementById('registrations-section');
+      const titleElem = document.getElementById('reg-title');
+      const tableContainer = document.getElementById('event-registrations-table-container');
+
+      if (!window.DB || !section || !titleElem || !tableContainer) return;
+
+      const registrations = window.DB.getRegistrations();
+      const eventRegs = registrations.filter(r => r.eventId === eventId);
+      const students = window.DB.getStudents();
+
+      titleElem.innerText = `Event Registrations Roll: "${eventTitle}"`;
+      
+      if (eventRegs.length === 0) {
+        tableContainer.innerHTML = `
+          <div style="border: 2px dashed var(--border-color); padding: 25px; text-align: center; background: #fafafa; font-family: monospace; font-size: 0.9rem;">
+            No student registrations recorded for this event yet.
+          </div>
+        `;
+      } else {
+        let html = `
+          <table>
+            <thead>
+              <tr>
+                <th>Student Name</th>
+                <th>Roll Number</th>
+                <th>Department / Year</th>
+                <th>Sign-up Date</th>
+                <th style="text-align: center;">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+        `;
+
+        eventRegs.forEach(reg => {
+          const student = students.find(s => s.id === reg.studentId);
+          if (student) {
+            const signupDate = new Date(reg.timestamp).toLocaleString();
+            html += `
+              <tr>
+                <td><strong>${student.name}</strong><br><small style="color: #666; font-family: monospace;">${student.username}</small></td>
+                <td style="font-family: monospace; font-size: 0.85rem;">${student.rollNumber}</td>
+                <td>${student.department}<br><small style="color: #666;">${student.year}</small></td>
+                <td style="font-size: 0.85rem; font-family: monospace;">${signupDate}</td>
+                <td style="text-align: center; vertical-align: middle;">
+                  <button onclick="cancelStudentRegistration('${student.id}', '${eventId}', \`${eventTitle.replace(/'/g, "\\'")}\`)" class="btn btn-sm btn-danger">Remove</button>
+                </td>
+              </tr>
+            `;
+          } else {
+            // Student record deleted, but registration still there (should not happen, cleanup runs, but guard just in case)
+            html += `
+              <tr>
+                <td colspan="4" style="color: #666;">Deleted Student Record</td>
+                <td style="text-align: center;">
+                  <button onclick="cleanOrphanedRegistration('${reg.studentId}', '${eventId}', \`${eventTitle.replace(/'/g, "\\'")}\`)" class="btn btn-sm btn-danger">Clear</button>
+                </td>
+              </tr>
+            `;
+          }
+        });
+
+        html += '</tbody></table>';
+        tableContainer.innerHTML = html;
+      }
+
+      // Show section and scroll into view
+      section.style.display = 'block';
+      section.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function cancelStudentRegistration(studentId, eventId, eventTitle) {
+      if (!window.DB) return;
+
+      if (confirm('Cancel student seat registration for this event?')) {
+        const result = window.DB.cancelRegistration(studentId, eventId);
+        if (result.success) {
+          showNotification(result.message, 'success');
+          // Reload events table count
+          renderEventsTable();
+          // Reload registrations roll section
+          viewRegistrants(eventId, eventTitle);
+        } else {
+          showNotification(result.message || 'Failed to cancel registration.', 'error');
+        }
+      }
+    }
+
+    function cleanOrphanedRegistration(studentId, eventId, eventTitle) {
+      if (!window.DB) return;
+      const registrations = window.DB.getRegistrations();
+      const index = registrations.findIndex(r => r.studentId === studentId && r.eventId === eventId);
+      if (index !== -1) {
+        registrations.splice(index, 1);
+        localStorage.setItem('studenthub_registrations', JSON.stringify(registrations));
+        window.DB.recalculateEventCounts();
+        
+        showNotification('Orphaned registration cleared.', 'success');
+        renderEventsTable();
+        viewRegistrants(eventId, eventTitle);
+      }
+    }
+  </script>
+</body>
+</html>

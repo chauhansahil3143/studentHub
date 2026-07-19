@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StudentHub - FAQ</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    details {
+      border: 2px solid var(--border-color);
+      padding: 12px 16px;
+      margin-bottom: 12px;
+      background: var(--content-bg);
+      box-shadow: 2px 2px 0px var(--shadow-color);
+    }
+    
+    details[open] {
+      background: #fafafa;
+    }
+    
+    summary {
+      font-family: Georgia, serif;
+      font-weight: 700;
+      font-size: 1.1rem;
+      cursor: pointer;
+      outline: none;
+    }
+    
+    details p {
+      margin-top: 10px;
+      margin-bottom: 0;
+      font-size: 0.95rem;
+      color: #333;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Header Placeholder -->
+    <div id="header-placeholder"></div>
+
+    <!-- Main Content -->
+    <main>
+      <h1>Frequently Asked Questions</h1>
+      <p style="margin-bottom: 25px;">Find quick answers to common questions about StudentHub account management, event registration, and portal usage.</p>
+      
+      <div style="margin-bottom: 40px;">
+        <details>
+          <summary>How do I register a student account?</summary>
+          <p>
+            You can register a student account by going to the "Register" page in the navigation bar. Fill out all the required information including your full name, roll number, department, year of study, email, username, and password. Once submitted, you can log in immediately.
+          </p>
+        </details>
+
+        <details>
+          <summary>How can I register for college events?</summary>
+          <p>
+            First, ensure you are registered and logged in as a student. Then, navigate to the "Events" page from the menu, select an event you wish to attend, and click "Register Now". Your seat will be reserved instantly if seats are available, and the event will be listed on your student dashboard.
+          </p>
+        </details>
+
+        <details>
+          <summary>Can I cancel an event registration?</summary>
+          <p>
+            Yes! If you can no longer attend an event, go to your Student Dashboard, locate the event under "Registered Events", and click the "Cancel Registration" button. This will automatically restore the seat count and remove the event from your dashboard.
+          </p>
+        </details>
+
+        <details>
+          <summary>What are the credentials for the administrator panel?</summary>
+          <p>
+            For assessment and testing purposes, the administrator panel can be accessed using the credentials:<br>
+            <strong>Username:</strong> <code>admin</code><br>
+            <strong>Password:</strong> <code>admin123</code>
+          </p>
+        </details>
+
+        <details>
+          <summary>How do I update my profile details?</summary>
+          <p>
+            To update your details, log in as a student, go to the "Profile" page in the navigation, change the fields (such as roll number, department, or contact number) and click "Update Profile". Your updated details will immediately reflect on your student dashboard.
+          </p>
+        </details>
+
+        <details>
+          <summary>Where does the data get saved?</summary>
+          <p>
+            All registrations, events, log traces, and student records are maintained in your browser's <code>localStorage</code> database. This ensures your changes remain persistent when you reload pages or navigate across different sections of the portal.
+          </p>
+        </details>
+      </div>
+
+      <section style="border-top: 2px dashed var(--border-color); padding-top: 20px;" class="text-center">
+        <h3>Still have questions?</h3>
+        <p>If you did not find the answer to your query, feel free to contact our administrative support desk.</p>
+        <a href="contact.html" class="btn">Get In Touch</a>
+      </section>
+    </main>
+
+    <!-- Footer Placeholder -->
+    <div id="footer-placeholder"></div>
+  </div>
+
+  <!-- Database & Auth scripts -->
+  <script src="js/db.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

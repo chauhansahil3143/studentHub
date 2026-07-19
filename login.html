@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StudentHub - Login</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="container">
+    <!-- Header Placeholder -->
+    <div id="header-placeholder"></div>
+
+    <!-- Main Content -->
+    <main style="max-width: 500px; margin: 0 auto;">
+      <h1>Portal Access Login</h1>
+      <p style="font-size: 0.9rem; color: #666;">Enter your credentials below to access the Student Portal or Admin Control Panel.</p>
+
+      <form id="login-form" onsubmit="handleLogin(event)">
+        <div class="form-group">
+          <label for="log-username">Username or Email <span class="required">*</span></label>
+          <input type="text" id="log-username" required placeholder="Enter username/email" autocomplete="username">
+        </div>
+
+        <div class="form-group">
+          <label for="log-password">Password <span class="required">*</span></label>
+          <input type="password" id="log-password" required placeholder="Enter password" autocomplete="current-password">
+        </div>
+
+        <button type="submit" class="btn" style="width: 100%; margin-top: 10px;">Log In &rarr;</button>
+      </form>
+
+      <div style="border: 1px dashed var(--border-color); padding: 15px; margin-top: 25px; background: #fffdf5; font-size: 0.85rem; font-family: monospace;">
+        <strong>Testing Credentials Notice:</strong><br>
+        - Admin login: <code>admin</code> / <code>admin123</code><br>
+        - Student login: <code>student1</code> / <code>student123</code>
+      </div>
+
+      <p class="text-center" style="margin-top: 20px; font-size: 0.95rem;">
+        New Student? <a href="register.html">Register a new account</a>
+      </p>
+    </main>
+
+    <!-- Footer Placeholder -->
+    <div id="footer-placeholder"></div>
+  </div>
+
+  <!-- Database & Auth scripts -->
+  <script src="js/db.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/main.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      // Guard: Redirect if already logged in
+      if (window.Auth && window.Auth.getCurrentUser()) {
+        const user = window.Auth.getCurrentUser();
+        window.location.href = user.role === 'Student' ? 'student-dashboard.html' : 'admin-dashboard.html';
+        return;
+      }
+
+      // Check for registration success message
+      if (localStorage.getItem('studenthub_register_success') === 'true') {
+        showNotification('Registration successful! Please log in with your new credentials.', 'success');
+        localStorage.removeItem('studenthub_register_success');
+      }
+    });
+
+    function handleLogin(event) {
+      event.preventDefault();
+
+      const usernameInput = document.getElementById('log-username').value.trim();
+      const passwordInput = document.getElementById('log-password').value.trim();
+
+      if (!usernameInput || !passwordInput) {
+        showNotification('Please enter both username/email and password.', 'error');
+        return;
+      }
+
+      if (!window.Auth) {
+        showNotification('Authentication engine failed to load.', 'error');
+        return;
+      }
+
+      const result = window.Auth.login(usernameInput, passwordInput);
+      if (result.success) {
+        if (result.user.role === 'Admin') {
+          window.location.href = 'admin-dashboard.html';
+        } else {
+          window.location.href = 'student-dashboard.html';
+        }
+      } else {
+        showNotification(result.message || 'Invalid credentials. Try again.', 'error');
+      }
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StudentHub - Admin Dashboard</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="container">
+    <!-- Header Placeholder -->
+    <div id="header-placeholder"></div>
+
+    <!-- Main Content -->
+    <main>
+      <h1>Admin Dashboard</h1>
+      <p style="font-size: 0.95rem; color: #666; margin-bottom: 25px;">Welcome to the Administrative Control Center. Monitor registrations, check logs, and manage lists.</p>
+
+      <!-- Stats Bar -->
+      <section class="mb-20">
+        <div class="stats-container">
+          <div class="stat-box">
+            <div class="stat-val" id="adm-stat-students">0</div>
+            <div class="stat-label">Students</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="adm-stat-events">0</div>
+            <div class="stat-label">Events</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="adm-stat-registrations">0</div>
+            <div class="stat-label">Registrations</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="adm-stat-feedback">0</div>
+            <div class="stat-label">Feedbacks</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Quick Actions Grid -->
+      <section style="margin-bottom: 30px; border: 2px dashed var(--border-color); padding: 15px; background: #fafafa;">
+        <h3 style="margin-top: 0;">Quick Operations</h3>
+        <div style="display: flex; gap: 15px; flex-wrap: wrap; margin-top: 10px;">
+          <a href="manage-students.html" class="btn btn-accent">Manage Student Records &rarr;</a>
+          <a href="manage-events.html" class="btn btn-accent">Manage Campus Events &rarr;</a>
+        </div>
+      </section>
+
+      <div class="dashboard-grid">
+        <!-- Left Panel: Activity Log Stream -->
+        <section class="dashboard-sidebar" style="border-right: none; padding-right: 0;">
+          <h3>System Activity Feed</h3>
+          <p style="font-size: 0.85rem; color: #666; margin-bottom: 10px;">Audit trails of portal operations, user logins, and registrations.</p>
+          
+          <div class="activity-log" id="activity-log-container">
+            <!-- Dynamically populated -->
+          </div>
+        </section>
+
+        <!-- Right Panel: Feedback Reviews -->
+        <section class="dashboard-main">
+          <h3>Latest Student Feedback</h3>
+          <p style="font-size: 0.85rem; color: #666; margin-bottom: 15px;">Suggestions and reviews submitted by campus students.</p>
+          
+          <div id="feedback-reviews-container">
+            <!-- Feedback table or message -->
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Footer Placeholder -->
+    <div id="footer-placeholder"></div>
+  </div>
+
+  <!-- Database & Auth scripts -->
+  <script src="js/db.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/main.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      // Guard Route
+      if (!window.Auth || !window.Auth.requireAuth(['Admin'])) return;
+
+      loadStats();
+      loadActivityLogs();
+      loadFeedbacks();
+    });
+
+    function loadStats() {
+      if (!window.DB) return;
+      document.getElementById('adm-stat-students').innerText = window.DB.getStudents().length;
+      document.getElementById('adm-stat-events').innerText = window.DB.getEvents().length;
+      document.getElementById('adm-stat-registrations').innerText = window.DB.getRegistrations().length;
+      document.getElementById('adm-stat-feedback').innerText = window.DB.getFeedback().length;
+    }
+
+    function loadActivityLogs() {
+      const container = document.getElementById('activity-log-container');
+      if (!window.DB || !container) return;
+
+      const logs = window.DB.getLogs();
+      if (logs.length === 0) {
+        container.innerHTML = '<div style="padding: 10px; color: #666;">No actions logged yet.</div>';
+        return;
+      }
+
+      container.innerHTML = logs.map(log => {
+        const time = new Date(log.timestamp).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit', second:'2-digit'});
+        const date = new Date(log.timestamp).toLocaleDateString([], {month: 'short', day: 'numeric'});
+        
+        let roleBadge = `[${log.role.toUpperCase()}]`;
+        
+        return `
+          <div class="activity-log-item">
+            <span style="color: #666; font-size: 0.75rem;">${date} ${time}</span>
+            <span style="font-weight: bold; color: var(--accent-color);">${roleBadge}</span>
+            <strong>${log.username}</strong>: ${log.action}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function loadFeedbacks() {
+      const container = document.getElementById('feedback-reviews-container');
+      if (!window.DB || !container) return;
+
+      const feedbacks = window.DB.getFeedback();
+      if (feedbacks.length === 0) {
+        container.innerHTML = `
+          <div style="border: 2px dashed var(--border-color); padding: 25px; text-align: center; background: #fafafa; font-family: monospace; font-size: 0.9rem;">
+            No student feedback submitted yet.
+          </div>
+        `;
+        return;
+      }
+
+      // Display top 3 latest feedback submissions
+      const latest = feedbacks.slice().reverse().slice(0, 3);
+      
+      let html = '';
+      latest.forEach(fb => {
+        const date = new Date(fb.timestamp).toLocaleDateString();
+        
+        // Star symbols loader
+        let stars = '★'.repeat(fb.rating) + '☆'.repeat(5 - fb.rating);
+
+        html += `
+          <div class="card" style="margin-bottom: 12px; font-size: 0.9rem;">
+            <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+              <span class="badge badge-primary">${fb.category}</span>
+              <span style="color: #d9534f; font-weight: bold;">${stars} (${fb.rating}/5)</span>
+            </div>
+            <p style="margin-bottom: 5px; font-style: italic; line-height: 1.4;">"${fb.comment}"</p>
+            <div style="font-size: 0.75rem; color: #666; text-align: right;">
+              Submitted by <strong>${fb.studentName}</strong> on ${date}
+            </div>
+          </div>
+        `;
+      });
+      
+      container.innerHTML = html;
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StudentHub - Feedback</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .rating-container {
+      display: flex;
+      gap: 15px;
+      margin-top: 5px;
+      margin-bottom: 15px;
+    }
+    
+    .rating-option {
+      border: 2px solid var(--border-color);
+      padding: 8px 15px;
+      cursor: pointer;
+      font-family: monospace;
+      font-weight: bold;
+      background: var(--content-bg);
+      box-shadow: 2px 2px 0px var(--shadow-color);
+    }
+    
+    .rating-option:hover {
+      background: var(--light-gray);
+    }
+    
+    .rating-option input {
+      display: none;
+    }
+    
+    .rating-option.selected {
+      background: var(--text-color);
+      color: var(--content-bg);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Header Placeholder -->
+    <div id="header-placeholder"></div>
+
+    <!-- Main Content -->
+    <main style="max-width: 650px; margin: 0 auto;">
+      <h1>Submit Feedback</h1>
+      <p style="font-size: 0.9rem; color: #666;">We highly appreciate your suggestions. Submit feedback to help us improve the portal or college campus facilities.</p>
+
+      <form id="feedback-form" onsubmit="handleFeedbackSubmit(event)">
+        <div class="form-group">
+          <label for="fb-category">Feedback Category <span class="required">*</span></label>
+          <select id="fb-category" required>
+            <option value="" disabled selected>Select Category</option>
+            <option value="Portal Experience">Portal Experience & UI</option>
+            <option value="Academics">Academics & Faculty</option>
+            <option value="Campus Facilities">Campus Infrastructure & Facilities</option>
+            <option value="Canteen Services">Canteen & Mess Quality</option>
+            <option value="Hostel Accommodation">Hostel & Accommodation</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Quality Rating <span class="required">*</span></label>
+          <p style="font-size: 0.8rem; color: #666; margin-bottom: 8px;">Rate from 1 (Very Poor) to 5 (Excellent)</p>
+          
+          <div class="rating-container">
+            <label class="rating-option" id="lbl-rating-1">
+              <input type="radio" name="rating" value="1" required onclick="selectRating(1)"> 1
+            </label>
+            <label class="rating-option" id="lbl-rating-2">
+              <input type="radio" name="rating" value="2" onclick="selectRating(2)"> 2
+            </label>
+            <label class="rating-option" id="lbl-rating-3">
+              <input type="radio" name="rating" value="3" onclick="selectRating(3)"> 3
+            </label>
+            <label class="rating-option" id="lbl-rating-4">
+              <input type="radio" name="rating" value="4" onclick="selectRating(4)"> 4
+            </label>
+            <label class="rating-option" id="lbl-rating-5">
+              <input type="radio" name="rating" value="5" onclick="selectRating(5)"> 5
+            </label>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="fb-comments">Detailed Comments <span class="required">*</span></label>
+          <textarea id="fb-comments" required placeholder="Tell us what you think, what can be improved, or details of your experience..."></textarea>
+        </div>
+
+        <button type="submit" class="btn" style="width: 100%; margin-top: 10px;">Submit Feedback &rarr;</button>
+      </form>
+    </main>
+
+    <!-- Footer Placeholder -->
+    <div id="footer-placeholder"></div>
+  </div>
+
+  <!-- Database & Auth scripts -->
+  <script src="js/db.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/main.js"></script>
+  <script>
+    let selectedRatingVal = null;
+    let currentUser = null;
+
+    document.addEventListener('DOMContentLoaded', () => {
+      // Guard route
+      if (!window.Auth || !window.Auth.requireAuth(['Student'])) return;
+      currentUser = window.Auth.getCurrentUser();
+    });
+
+    function selectRating(val) {
+      selectedRatingVal = val;
+      
+      // Clear selection classes
+      for (let i = 1; i <= 5; i++) {
+        document.getElementById(`lbl-rating-${i}`).classList.remove('selected');
+      }
+      
+      // Add selection class
+      document.getElementById(`lbl-rating-${val}`).classList.add('selected');
+    }
+
+    function handleFeedbackSubmit(event) {
+      event.preventDefault();
+
+      if (!currentUser || !window.DB) return;
+
+      const category = document.getElementById('fb-category').value;
+      const comments = document.getElementById('fb-comments').value.trim();
+
+      if (!category || !selectedRatingVal || !comments) {
+        showNotification('Please fill in all required fields and select a rating.', 'error');
+        return;
+      }
+
+      // Save feedback
+      const feedbackItem = {
+        studentId: currentUser.id,
+        studentName: currentUser.name,
+        category,
+        rating: selectedRatingVal,
+        comment: comments
+      };
+
+      const saved = window.DB.saveFeedback(feedbackItem);
+      if (saved) {
+        showNotification('Thank you! Your feedback has been submitted.', 'success');
+        
+        // Reset form & rating state
+        document.getElementById('feedback-form').reset();
+        for (let i = 1; i <= 5; i++) {
+          document.getElementById(`lbl-rating-${i}`).classList.remove('selected');
+        }
+        selectedRatingVal = null;
+      } else {
+        showNotification('Failed to submit feedback. Try again.', 'error');
+      }
+    }
+  </script>
+</body>
+</html>

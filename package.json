@@ -1,0 +1,17 @@
+{
+  "name": "studenthub-portal",
+  "version": "1.0.0",
+  "description": "StudentHub Centralized Campus Portal - Minimalist Academic Style",
+  "main": "index.html",
+  "scripts": {
+    "dev": "python3 -m http.server 8000",
+    "start": "python3 -m http.server 8000"
+  },
+  "keywords": [
+    "studenthub",
+    "college",
+    "portal"
+  ],
+  "author": "Antigravity",
+  "license": "ISC"
+}
